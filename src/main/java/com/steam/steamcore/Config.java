@@ -99,16 +99,16 @@ public class Config {
          BUILDER.push("story");
 
          ENABLE_STORY = BUILDER
-                 .comment("Enable story progression and all story-related features")
-                 .define("enableStory", true);
+                 .comment("(not completed) Enable story progression and all story-related features")
+                 .define("enableStory", false);
 
          ENABLE_CLOUDS_SPAWN = BUILDER
                  .comment("Enable initial player spawn in the clouds dimension")
-                 .define("enableCloudsSpawn", true);
+                 .define("enableCloudsSpawn", false);
 
          ENABLE_MECHANIC_NPC = BUILDER
                  .comment("Enable the Mechanic NPC spawning in the clouds and overworld")
-                 .define("enableMechanicNpc", true);
+                 .define("enableMechanicNpc", false);
 
          ENABLE_BOSS_PROGRESSION = BUILDER
                  .comment("Enable boss progression and mob level scaling (default: false)")
