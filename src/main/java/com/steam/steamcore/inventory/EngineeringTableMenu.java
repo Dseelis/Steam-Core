@@ -1,18 +1,47 @@
 package com.steam.steamcore.inventory;
 
 import com.steam.steamcore.block.EngineeringTableBlockEntity;
+import com.steam.steamcore.integration.kubejs.EngineeringTableEvent;
+import com.steam.steamcore.integration.kubejs.SteamCoreKubeJSEvents;
 import com.steam.steamcore.registry.ModBlocks;
 import com.steam.steamcore.registry.ModDataComponents;
 import com.steam.steamcore.registry.ModMenuTypes;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.*;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 public class EngineeringTableMenu extends AbstractContainerMenu {
+    private static final int ARMOR_SLOT = 0;
+    private static final int FIRST_MATERIAL_SLOT = 1;
+    private static final int SECOND_MATERIAL_SLOT = 2;
+    private static final int OUTPUT_SLOT = 3;
+
+    private static final Upgrade GOGGLES = new Upgrade(FIRST_MATERIAL_SLOT, ResourceLocation.parse("create:goggles"),
+            ModDataComponents.HAS_GOGGLES);
+    private static final Upgrade SPYGLASS = new Upgrade(SECOND_MATERIAL_SLOT, ResourceLocation.parse("minecraft:spyglass"),
+            ModDataComponents.HAS_SPYGLASS);
+    private static final List<Upgrade> HELMET_UPGRADES = List.of(GOGGLES, SPYGLASS);
+    private static final List<Upgrade> CHESTPLATE_UPGRADES = List.of(
+            new Upgrade(FIRST_MATERIAL_SLOT, ResourceLocation.parse("create:iron_sheet"), ModDataComponents.PRESSED_IRON_ARMOR),
+            new Upgrade(SECOND_MATERIAL_SLOT, ResourceLocation.parse("tfmg:steel_ingot"), ModDataComponents.STEEL_TOUGHNESS));
+
     public final EngineeringTableBlockEntity blockEntity;
     private final ContainerLevelAccess levelAccess;
 
@@ -26,16 +55,14 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
         this.levelAccess = ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos());
 
         // Slot 0: helmet or chestplate input
-        this.addSlot(new SlotItemHandler(blockEntity.inventory, 0, 22, 35));
+        this.addSlot(new SlotItemHandler(blockEntity.inventory, ARMOR_SLOT, 22, 35));
 
-        // Slot 1: Goggles input
-        this.addSlot(new SlotItemHandler(blockEntity.inventory, 1, 56, 35));
+        this.addSlot(new SlotItemHandler(blockEntity.inventory, FIRST_MATERIAL_SLOT, 56, 35));
 
-        // Slot 2: Spyglass input
-        this.addSlot(new SlotItemHandler(blockEntity.inventory, 2, 90, 35));
+        this.addSlot(new SlotItemHandler(blockEntity.inventory, SECOND_MATERIAL_SLOT, 90, 35));
 
         // Slot 3: Output slot
-        this.addSlot(new SlotItemHandler(blockEntity.inventory, 3, 134, 35) {
+        this.addSlot(new SlotItemHandler(blockEntity.inventory, OUTPUT_SLOT, 134, 35) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false; // Output slot, cannot insert directly
@@ -47,228 +74,130 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (id == 0) {
-            // Attach goggles
-            attachGoggles(player);
+        if (player.level().isClientSide || !stillValid(player)) return false;
+
+        if (id == 0 && canAttach()) {
+            attachUpgrades(player);
             return true;
-        } else if (id == 1) {
-            // Detach goggles
-            detachGoggles();
+        }
+        if (id == 1 && canDetach()) {
+            detachUpgrades(player);
             return true;
         }
         return false;
     }
 
-    private void attachGoggles(Player player) {
-        ItemStack helmet = blockEntity.inventory.getStackInSlot(0);
-        ItemStack goggles = blockEntity.inventory.getStackInSlot(1);
-        ItemStack spyglass = blockEntity.inventory.getStackInSlot(2);
-        ItemStack output = blockEntity.inventory.getStackInSlot(3);
-
-        if (isChestplate(helmet)) {
-            attachChestplateUpgrades(helmet, goggles, spyglass, output);
-            return;
-        }
-
-        if (helmet.isEmpty() || (goggles.isEmpty() && spyglass.isEmpty()) || !output.isEmpty()) {
-            return;
-        }
-
-        if (!goggles.isEmpty()) {
-            if (!isItem(goggles, "create", "goggles")) {
-                return;
-            }
-        }
-
-        if ((!goggles.isEmpty() && helmet.getOrDefault(ModDataComponents.HAS_GOGGLES.get(), false))
-                || (!spyglass.isEmpty() && helmet.getOrDefault(ModDataComponents.HAS_SPYGLASS.get(), false))) {
-            return;
-        }
-
-        // KubeJS event
-        com.steam.steamcore.integration.kubejs.EngineeringTableEvent event =
-            com.steam.steamcore.integration.kubejs.SteamCoreKubeJSEvents.fireEngineeringTableEvent(
-                blockEntity.getLevel(), helmet.copy(), goggles.copy(), spyglass.copy(),
-                com.steam.steamcore.integration.kubejs.EngineeringTableEvent.Type.ATTACH
-            );
-
-        if (event.isCancelled()) {
-            String reason = event.getCancelMessage();
-            player.displayClientMessage(reason == null || reason.isBlank()
-                    ? net.minecraft.network.chat.Component.translatable("message.steamcore.engineering.cancelled_by_script")
-                    : net.minecraft.network.chat.Component.literal(reason), true);
-            return;
-        }
-
-        ItemStack result = helmet.copy();
-        if (!goggles.isEmpty()) {
-            result.set(ModDataComponents.HAS_GOGGLES.get(), true);
-        }
-        if (!spyglass.isEmpty()) {
-            result.set(ModDataComponents.HAS_SPYGLASS.get(), true);
-        }
-
-        blockEntity.inventory.setStackInSlot(3, result);
-
-        blockEntity.inventory.setStackInSlot(0, ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(1, ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(2, ItemStack.EMPTY);
-
-        blockEntity.setChanged();
-    }
-
-    private void attachChestplateUpgrades(ItemStack chestplate, ItemStack ironSheet, ItemStack steel, ItemStack output) {
-        boolean addArmor = isItem(ironSheet, "create", "iron_sheet");
-        boolean addToughness = isItem(steel, "tfmg", "steel_ingot");
-        if (!isChestplate(chestplate) || (!addArmor && !addToughness) || !output.isEmpty()) return;
-        if ((!ironSheet.isEmpty() && !addArmor) || (!steel.isEmpty() && !addToughness)
-                || (addArmor && chestplate.getOrDefault(ModDataComponents.PRESSED_IRON_ARMOR.get(), false))
-                || (addToughness && chestplate.getOrDefault(ModDataComponents.STEEL_TOUGHNESS.get(), false))) return;
-
-        ItemStack result = chestplate.copy();
-        if (addArmor) result.set(ModDataComponents.PRESSED_IRON_ARMOR.get(), true);
-        if (addToughness) result.set(ModDataComponents.STEEL_TOUGHNESS.get(), true);
-        blockEntity.inventory.setStackInSlot(3, result);
-        blockEntity.inventory.setStackInSlot(0, ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(1, ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(2, ItemStack.EMPTY);
-        blockEntity.setChanged();
-    }
-
-    private static boolean isChestplate(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor
-                && armor.getEquipmentSlot() == net.minecraft.world.entity.EquipmentSlot.CHEST;
-    }
-
-    private static boolean isItem(ItemStack stack, String namespace, String path) {
-        return !stack.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
-                .equals(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(namespace, path));
-    }
-
-    private void detachGoggles() {
-        ItemStack helmet = blockEntity.inventory.getStackInSlot(0);
-        ItemStack output = blockEntity.inventory.getStackInSlot(3);
-
-        if (isChestplate(helmet)) {
-            detachChestplateUpgrades(helmet, output);
-            return;
-        }
-
-        if (helmet.isEmpty() || !output.isEmpty()) {
-            return;
-        }
-
-        boolean hasGoggles = helmet.getOrDefault(ModDataComponents.HAS_GOGGLES.get(), false);
-        boolean hasSpyglass = helmet.getOrDefault(ModDataComponents.HAS_SPYGLASS.get(), false);
-        if (!hasGoggles && !hasSpyglass) {
-            return;
-        }
-        if ((hasGoggles && !blockEntity.inventory.getStackInSlot(1).isEmpty())
-                || (hasSpyglass && !blockEntity.inventory.getStackInSlot(2).isEmpty())) return;
-
-        // KubeJS event
-        com.steam.steamcore.integration.kubejs.EngineeringTableEvent event =
-            com.steam.steamcore.integration.kubejs.SteamCoreKubeJSEvents.fireEngineeringTableEvent(
-                blockEntity.getLevel(), helmet.copy(),
-                hasGoggles ? itemStack("create:goggles") : ItemStack.EMPTY,
-                hasSpyglass ? itemStack("minecraft:spyglass") : ItemStack.EMPTY,
-                com.steam.steamcore.integration.kubejs.EngineeringTableEvent.Type.DETACH
-            );
-
-        if (event.isCancelled()) {
-            return;
-        }
-
-        ItemStack resultHelmet = helmet.copy();
-        boolean hadGoggles = resultHelmet.getOrDefault(ModDataComponents.HAS_GOGGLES.get(), false);
-        resultHelmet.remove(ModDataComponents.HAS_GOGGLES.get());
-
-        ItemStack goggles = hadGoggles ? itemStack("create:goggles") : ItemStack.EMPTY;
-        ItemStack spyglass = hasSpyglass ? itemStack("minecraft:spyglass") : ItemStack.EMPTY;
-
-        resultHelmet.remove(ModDataComponents.HAS_SPYGLASS.get());
-
-        blockEntity.inventory.setStackInSlot(3, resultHelmet);
-        blockEntity.inventory.setStackInSlot(1, goggles);
-        blockEntity.inventory.setStackInSlot(2, spyglass);
-
-        blockEntity.inventory.setStackInSlot(0, ItemStack.EMPTY);
-
-        blockEntity.setChanged();
-    }
-
-    private void detachChestplateUpgrades(ItemStack chestplate, ItemStack output) {
-        if (!isChestplate(chestplate) || !output.isEmpty()) return;
-        boolean hasArmor = chestplate.getOrDefault(ModDataComponents.PRESSED_IRON_ARMOR.get(), false);
-        boolean hasToughness = chestplate.getOrDefault(ModDataComponents.STEEL_TOUGHNESS.get(), false);
-        if (!hasArmor && !hasToughness) return;
-        ItemStack result = chestplate.copy();
-        result.remove(ModDataComponents.PRESSED_IRON_ARMOR.get());
-        result.remove(ModDataComponents.STEEL_TOUGHNESS.get());
-        blockEntity.inventory.setStackInSlot(3, result);
-        blockEntity.inventory.setStackInSlot(1, hasArmor ? itemStack("create:iron_sheet") : ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(2, hasToughness ? itemStack("tfmg:steel_ingot") : ItemStack.EMPTY);
-        blockEntity.inventory.setStackInSlot(0, ItemStack.EMPTY);
-        blockEntity.setChanged();
-    }
-
-    private static ItemStack itemStack(String id) {
-        net.minecraft.resources.ResourceLocation location = net.minecraft.resources.ResourceLocation.parse(id);
-        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(location);
-        return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
-    }
-
     public boolean canAttach() {
-        ItemStack helmet = blockEntity.inventory.getStackInSlot(0);
-        ItemStack goggles = blockEntity.inventory.getStackInSlot(1);
-        ItemStack spyglass = blockEntity.inventory.getStackInSlot(2);
-        ItemStack output = blockEntity.inventory.getStackInSlot(3);
+        var inventory = blockEntity.inventory;
+        ItemStack armor = inventory.getStackInSlot(ARMOR_SLOT);
+        if (armor.isEmpty() || !inventory.getStackInSlot(OUTPUT_SLOT).isEmpty()) return false;
 
-        if (isChestplate(helmet)) {
-            boolean addArmor = isItem(goggles, "create", "iron_sheet");
-            boolean addToughness = isItem(spyglass, "tfmg", "steel_ingot");
-            return (addArmor || addToughness) && output.isEmpty()
-                    && (goggles.isEmpty() || addArmor) && (spyglass.isEmpty() || addToughness)
-                    && (!addArmor || !helmet.getOrDefault(ModDataComponents.PRESSED_IRON_ARMOR.get(), false))
-                    && (!addToughness || !helmet.getOrDefault(ModDataComponents.STEEL_TOUGHNESS.get(), false));
+        boolean hasMaterial = false;
+        for (Upgrade upgrade : upgradesFor(armor)) {
+            ItemStack material = inventory.getStackInSlot(upgrade.slot());
+            if (material.isEmpty()) continue;
+            if (!upgrade.matches(material) || upgrade.isInstalledOn(armor)) return false;
+            hasMaterial = true;
         }
-
-        if (helmet.isEmpty() || (goggles.isEmpty() && spyglass.isEmpty()) || !output.isEmpty()) {
-            return false;
-        }
-
-        if ((!goggles.isEmpty() && helmet.getOrDefault(ModDataComponents.HAS_GOGGLES.get(), false))
-                || (!spyglass.isEmpty() && helmet.getOrDefault(ModDataComponents.HAS_SPYGLASS.get(), false))) {
-            return false;
-        }
-
-        if (!goggles.isEmpty()) {
-            if (!isItem(goggles, "create", "goggles")) return false;
-        }
-        return spyglass.isEmpty() || spyglass.is(net.minecraft.world.item.Items.SPYGLASS);
+        return hasMaterial;
     }
 
     public boolean canDetach() {
-        ItemStack helmet = blockEntity.inventory.getStackInSlot(0);
-        ItemStack output = blockEntity.inventory.getStackInSlot(3);
+        var inventory = blockEntity.inventory;
+        ItemStack armor = inventory.getStackInSlot(ARMOR_SLOT);
+        if (armor.isEmpty() || !inventory.getStackInSlot(OUTPUT_SLOT).isEmpty()) return false;
 
-        if (isChestplate(helmet)) {
-            return output.isEmpty()
-                    && (helmet.getOrDefault(ModDataComponents.PRESSED_IRON_ARMOR.get(), false)
-                    || helmet.getOrDefault(ModDataComponents.STEEL_TOUGHNESS.get(), false))
-                    && blockEntity.inventory.getStackInSlot(1).isEmpty()
-                    && blockEntity.inventory.getStackInSlot(2).isEmpty();
+        boolean hasUpgrade = false;
+        for (Upgrade upgrade : upgradesFor(armor)) {
+            if (!upgrade.isInstalledOn(armor)) continue;
+            if (!inventory.getStackInSlot(upgrade.slot()).isEmpty() || upgrade.material() == Items.AIR) return false;
+            hasUpgrade = true;
         }
+        return hasUpgrade;
+    }
 
-        if (helmet.isEmpty() || !output.isEmpty()) {
+    private void attachUpgrades(Player player) {
+        var inventory = blockEntity.inventory;
+        ItemStack armor = inventory.getStackInSlot(ARMOR_SLOT);
+        if (!isChestplate(armor) && !allowHelmetChange(player, EngineeringTableEvent.Type.ATTACH)) return;
+
+        ItemStack result = armor.copyWithCount(1);
+        for (Upgrade upgrade : upgradesFor(armor)) {
+            if (inventory.getStackInSlot(upgrade.slot()).isEmpty()) continue;
+            result.set(upgrade.component().get(), true);
+            inventory.extractItem(upgrade.slot(), 1, false);
+        }
+        inventory.extractItem(ARMOR_SLOT, 1, false);
+        inventory.setStackInSlot(OUTPUT_SLOT, result);
+    }
+
+    private void detachUpgrades(Player player) {
+        var inventory = blockEntity.inventory;
+        ItemStack armor = inventory.getStackInSlot(ARMOR_SLOT);
+        if (!isChestplate(armor) && !allowHelmetChange(player, EngineeringTableEvent.Type.DETACH)) return;
+
+        ItemStack result = armor.copyWithCount(1);
+        for (Upgrade upgrade : upgradesFor(armor)) {
+            if (!upgrade.isInstalledOn(armor)) continue;
+            result.remove(upgrade.component().get());
+            inventory.setStackInSlot(upgrade.slot(), new ItemStack(upgrade.material()));
+        }
+        inventory.extractItem(ARMOR_SLOT, 1, false);
+        inventory.setStackInSlot(OUTPUT_SLOT, result);
+    }
+
+    private boolean allowHelmetChange(Player player, EngineeringTableEvent.Type type) {
+        var inventory = blockEntity.inventory;
+        ItemStack helmet = inventory.getStackInSlot(ARMOR_SLOT).copy();
+        ItemStack firstSlot = inventory.getStackInSlot(GOGGLES.slot()).copy();
+        ItemStack secondSlot = inventory.getStackInSlot(SPYGLASS.slot()).copy();
+        boolean attaching = type == EngineeringTableEvent.Type.ATTACH;
+        ItemStack goggles = attaching ? firstSlot.copy() : GOGGLES.removedFrom(helmet);
+        ItemStack spyglass = attaching ? secondSlot.copy() : SPYGLASS.removedFrom(helmet);
+        EngineeringTableEvent event = SteamCoreKubeJSEvents.fireEngineeringTableEvent(
+                blockEntity.getLevel(), helmet.copy(), goggles, spyglass, type);
+        if (event.isCancelled()) {
+            if (attaching) {
+                String reason = event.getCancelMessage();
+                player.displayClientMessage(reason == null || reason.isBlank()
+                        ? Component.translatable("message.steamcore.engineering.cancelled_by_script")
+                        : Component.literal(reason), true);
+            }
             return false;
         }
 
-        boolean hasGoggles = helmet.getOrDefault(ModDataComponents.HAS_GOGGLES.get(), false);
-        boolean hasSpyglass = helmet.getOrDefault(ModDataComponents.HAS_SPYGLASS.get(), false);
-        return (hasGoggles || hasSpyglass)
-                && (!hasGoggles || blockEntity.inventory.getStackInSlot(1).isEmpty())
-                && (!hasSpyglass || blockEntity.inventory.getStackInSlot(2).isEmpty());
+        // A script can change the table while handling the event.
+        return !blockEntity.isRemoved()
+                && ItemStack.matches(helmet, inventory.getStackInSlot(ARMOR_SLOT))
+                && ItemStack.matches(firstSlot, inventory.getStackInSlot(GOGGLES.slot()))
+                && ItemStack.matches(secondSlot, inventory.getStackInSlot(SPYGLASS.slot()))
+                && inventory.getStackInSlot(OUTPUT_SLOT).isEmpty();
+    }
+
+    private static List<Upgrade> upgradesFor(ItemStack armor) {
+        return isChestplate(armor) ? CHESTPLATE_UPGRADES : HELMET_UPGRADES;
+    }
+
+    private static boolean isChestplate(ItemStack stack) {
+        return stack.getItem() instanceof ArmorItem armor && armor.getEquipmentSlot() == EquipmentSlot.CHEST;
+    }
+
+    private record Upgrade(int slot, ResourceLocation itemId, Supplier<DataComponentType<Boolean>> component) {
+        boolean matches(ItemStack stack) {
+            return BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(itemId);
+        }
+
+        boolean isInstalledOn(ItemStack armor) {
+            return armor.getOrDefault(component.get(), false);
+        }
+
+        Item material() {
+            return BuiltInRegistries.ITEM.get(itemId);
+        }
+
+        ItemStack removedFrom(ItemStack armor) {
+            return isInstalledOn(armor) ? new ItemStack(material()) : ItemStack.EMPTY;
+        }
     }
 
     @Override
@@ -278,12 +207,13 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
         if (slot != null && slot.hasItem()) {
             ItemStack itemstack1 = slot.getItem();
             itemstack = itemstack1.copy();
-            if (index < 4) {
-                if (!this.moveItemStackTo(itemstack1, 4, 40, true)) {
+            if (index <= OUTPUT_SLOT) {
+                if (!this.moveItemStackTo(itemstack1, OUTPUT_SLOT + 1, slots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (!this.moveItemStackTo(itemstack1, 0, 3, false)) {
+                int targetSlot = inputSlotFor(itemstack1);
+                if (!this.moveItemStackTo(itemstack1, targetSlot, targetSlot + 1, false)) {
                     return ItemStack.EMPTY;
                 }
             }
@@ -296,6 +226,12 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
         }
 
         return itemstack;
+    }
+
+    private int inputSlotFor(ItemStack stack) {
+        if (blockEntity.inventory.isItemValid(FIRST_MATERIAL_SLOT, stack)) return FIRST_MATERIAL_SLOT;
+        if (blockEntity.inventory.isItemValid(SECOND_MATERIAL_SLOT, stack)) return SECOND_MATERIAL_SLOT;
+        return ARMOR_SLOT;
     }
 
     @Override
