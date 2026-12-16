@@ -1,6 +1,9 @@
 package com.steam.steamcore.client.gui;
 
 import com.steam.steamcore.Config;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
@@ -47,6 +50,16 @@ public class ClothConfigScreen {
         general.addEntry(entryBuilder.startBooleanToggle(Component.translatable("steamcore.configuration.enableDisassemblySound"), Config.ENABLE_DISASSEMBLY_SOUND.get())
                 .setDefaultValue(true)
                 .setSaveConsumer(Config.ENABLE_DISASSEMBLY_SOUND::set)
+                .build());
+
+        ConfigCategory structures = builder.getOrCreateCategory(Component.translatable("steamcore.configuration.structures"));
+        structures.addEntry(entryBuilder.startStrList(Component.translatable("steamcore.configuration.disabledStructures"),
+                        new ArrayList<>(Config.DISABLED_STRUCTURES.getRaw()))
+                .setDefaultValue(List.copyOf(Config.DISABLED_STRUCTURES.getDefault()))
+                .setTooltip(Component.translatable("steamcore.configuration.disabledStructures.tooltip"))
+                .setCellErrorSupplier(id -> Config.isStructureId(id) ? Optional.empty()
+                        : Optional.of(Component.translatable("steamcore.configuration.disabledStructures.invalidId")))
+                .setSaveConsumer(Config.DISABLED_STRUCTURES::set)
                 .build());
 
         // DEBUG CATEGORY

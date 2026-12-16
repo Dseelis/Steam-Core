@@ -6,7 +6,8 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
+    "type": "steamcore:configurable_random_spread",
+    "structure": "steamcore:example_ruin",
     "spacing": 48,
     "separation": 16,
     "salt": 68351249

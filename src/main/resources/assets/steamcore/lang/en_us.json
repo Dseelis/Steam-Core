@@ -1,5 +1,4 @@
 {
-  "pack.steamcore.structure_examples": "SteamCore Structure Examples",
   "gui.steamcore.disassembly_table.consume": "Uses %s",
   "gui.steamcore.disassembly_table.possible_outputs": "Possible outputs",
   "gui.steamcore.disassembly_table.essence_range": "Essence: 2–5",
@@ -45,6 +44,10 @@
   "block.steamcore.eternal_infuser": "Eternal Infuser Block",
   "title.steamcore.config": "SteamCore Configuration",
   "steamcore.configuration.general": "General Settings",
+  "steamcore.configuration.structures": "Structures",
+  "steamcore.configuration.disabledStructures": "Disabled structures",
+  "steamcore.configuration.disabledStructures.tooltip": "Stops natural generation for these structure IDs in new chunks after reopening the world.",
+  "steamcore.configuration.disabledStructures.invalidId": "Use a structure ID in namespace:path format.",
   "steamcore.configuration.debug": "Debug functions",
   "steamcore.configuration.dev": "Developer Tools",
   "steamcore.configuration.enableWipItems": "Enable WIP Items",

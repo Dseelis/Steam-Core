@@ -5,6 +5,7 @@ import com.steam.steamcore.registry.ModBlocks;
 import com.steam.steamcore.registry.ModCreativeTabs;
 import com.steam.steamcore.registry.ModItems;
 import com.steam.steamcore.registry.ModMenuTypes;
+import com.steam.steamcore.world.ConfigurableRandomSpreadPlacement;
 import electrolyte.greate.Greate;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -36,6 +37,7 @@ public class SteamCore {
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModMenuTypes.MENUS.register(modEventBus);
+        ConfigurableRandomSpreadPlacement.TYPES.register(modEventBus);
         com.steam.steamcore.registry.ModSounds.SOUND_EVENTS.register(modEventBus);
         com.steam.steamcore.registry.ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
 

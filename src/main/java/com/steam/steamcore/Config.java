@@ -1,5 +1,7 @@
 package com.steam.steamcore;
 
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class Config {
@@ -13,6 +15,8 @@ public class Config {
     public static final ModConfigSpec.BooleanValue ENABLE_PORTALS;
     public static final ModConfigSpec.DoubleValue DISASSEMBLY_FAIL_CHANCE;
     public static final ModConfigSpec.BooleanValue ENABLE_DISASSEMBLY_SOUND;
+
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> DISABLED_STRUCTURES;
 
     // DEBUG
     public static final ModConfigSpec.BooleanValue ENABLE_STEAMDEBUG_COMMAND;
@@ -47,6 +51,15 @@ public class Config {
 
         BUILDER.pop();
 
+        BUILDER.push("structures");
+
+        DISABLED_STRUCTURES = BUILDER
+                .comment("Disable natural generation for these structure IDs (namespace:path).")
+                .worldRestart()
+                .defineListAllowEmpty("disabledStructures", List.of("steamcore:example_ruin"),
+                        () -> "steamcore:example_ruin", value -> value instanceof String id && isStructureId(id));
+
+        BUILDER.pop();
 
         // DEBUG
         BUILDER.push("debug");
@@ -73,4 +86,9 @@ public class Config {
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    public static boolean isStructureId(String id) {
+        var parsed = ResourceLocation.tryParse(id);
+        return parsed != null && !parsed.getPath().isEmpty() && parsed.toString().equals(id);
+    }
 }

@@ -1,5 +1,4 @@
 {
-  "pack.steamcore.structure_examples": "Примеры структур SteamCore",
   "gui.steamcore.disassembly_table.consume": "Расход: %s",
   "gui.steamcore.disassembly_table.possible_outputs": "Возможная выдача",
   "gui.steamcore.disassembly_table.essence_range": "Эссенция: 2–5",
@@ -45,6 +44,10 @@
   "block.steamcore.eternal_infuser": "Вечный наполнитель",
   "title.steamcore.config": "Настройка SteamCore",
   "steamcore.configuration.general": "Основные настройки",
+  "steamcore.configuration.structures": "Структуры",
+  "steamcore.configuration.disabledStructures": "Отключённые структуры",
+  "steamcore.configuration.disabledStructures.tooltip": "После повторного открытия мира эти структуры перестанут генерироваться в новых чанках.",
+  "steamcore.configuration.disabledStructures.invalidId": "Укажи ID структуры в формате namespace:path.",
   "steamcore.configuration.debug": "Функции отладки",
   "steamcore.configuration.dev": "Инструменты разработчика",
   "steamcore.configuration.enableWipItems": "Включить предметы в разработке (WIP)",
