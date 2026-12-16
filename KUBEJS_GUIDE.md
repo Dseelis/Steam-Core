@@ -1,6 +1,6 @@
 # SteamCore KubeJS Integration
 
-This document describes how to customize SteamCore tables through KubeJS.
+Use KubeJS to customize SteamCore tables, Greate recipes, and built-in structures.
 
 ## Events
 
@@ -104,6 +104,29 @@ The minimum machine tier starts at `0` for andesite alloy and reaches `9` for ne
 
 Converted recipes use IDs of the form `greate:<greate_recipe_type>/integration/<source_namespace>/<source_path>`. Scripts can remove a converted recipe by ID. The `ignoredRecipeTypes` and `ignoredModIds` settings in `greate-recipes.yaml` control automatic conversion.
 
+## Built-in Structures
+
+SteamCore loads its structures when the world opens. To override one, copy the files you want to change from the [built-in data](src/main/resources/data/steamcore) into `kubejs/data/steamcore/` and keep their relative paths. A standalone datapack uses the same paths under `data/steamcore/`.
+
+| Path relative to `kubejs/data/steamcore/` | What to change for `steamcore:example_ruin` |
+| --- | --- |
+| `structure/example_ruin.nbt` | Replace the building with an NBT template exported using a structure block. |
+| `worldgen/template_pool/example_ruin/start.json` | Change the templates the jigsaw structure can start with. |
+| `worldgen/structure/example_ruin.json` | Change the biome selector, starting height, or generation settings. |
+| `worldgen/structure_set/example_ruin.json` | Adjust `spacing` and `separation` to change how the ruin is distributed. Keep `spacing` greater than `separation`. |
+| `tags/worldgen/biome/has_structure/example_ruin.json` | Change eligible biomes. Set `"replace": true` to replace the entire tag. |
+
+Natural generation of the example ruin is disabled by default. To enable it, remove `steamcore:example_ruin` from **SteamCore → Structures → Disabled structures** or from the server's `config/steamcore/steamcore.toml`.
+
+```toml
+[structures]
+disabledStructures = ["steamcore:example_ruin"]
+```
+
+Reopen the world or restart the server after changing the config or worldgen files. Natural generation changes apply to new chunks. Use `/place structure steamcore:example_ruin` to test the whole structure or `/place template steamcore:example_ruin` to test the NBT alone. Both commands are available while natural generation is disabled.
+
+For a new structure with its own config toggle, give it a dedicated structure set. Set `placement.type` to `steamcore:configurable_random_spread` and `placement.structure` to its full ID. The other placement fields use the vanilla `minecraft:random_spread` format. Add the ID to `disabledStructures` to turn off its natural generation.
+
 ## Installation
 
 1. Install KubeJS mod alongside SteamCore
@@ -161,6 +184,6 @@ SteamCoreEvents.engineeringTable(event => {
 
 ---
 
-**Last Updated:** 2026-07-14
+**Last Updated:** 2026-12-16
 **SteamCore Version:** 1.1.4b+
 **Minecraft Version:** 1.21.1
