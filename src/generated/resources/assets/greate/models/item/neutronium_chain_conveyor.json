@@ -1,0 +1,7 @@
+{
+  "parent": "create:block/chain_conveyor/item",
+  "textures": {
+    "axis": "greate:block/neutronium/axis",
+    "axis_top": "greate:block/neutronium/axis_top"
+  }
+}

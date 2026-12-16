@@ -4,11 +4,12 @@ import com.google.gson.GsonBuilder;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.steam.steamcore.Config;
 import com.steam.steamcore.SteamCore;
+import com.steam.steamcore.abyss.AbyssHandler;
 import com.steam.steamcore.block.EternalInfuserBlockEntity;
 import com.steam.steamcore.utils.PlayerDataKeys;
-import com.steam.steamcore.utils.TeleportUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
@@ -80,7 +81,6 @@ public class DebugCommand {
             sendField(ctx, PlayerDataKeys.SPAWNED,         String.valueOf(tag.getBoolean(PlayerDataKeys.SPAWNED)));
             sendField(ctx, PlayerDataKeys.INTRO_SHOWN,     String.valueOf(tag.getBoolean(PlayerDataKeys.INTRO_SHOWN)));
             sendField(ctx, PlayerDataKeys.ABYSS_COOLDOWN,  String.valueOf(tag.getInt(PlayerDataKeys.ABYSS_COOLDOWN)));
-            sendField(ctx, PlayerDataKeys.JOIN_PROTECTION, String.valueOf(tag.getInt(PlayerDataKeys.JOIN_PROTECTION)));
 
             return 1;
         } catch (Exception e) {
@@ -106,20 +106,15 @@ public class DebugCommand {
         }
     }
 
-    private static int forceAbyssTp(CommandContext<CommandSourceStack> ctx) {
-        try {
-            ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
-            TeleportUtils.teleportToRespawn(target);
-
-            ctx.getSource().sendSuccess(
-                    () -> Component.literal("[SteamDebug] Teleported "
-                                    + target.getName().getString() + " to respawn.")
-                            .withStyle(ChatFormatting.YELLOW), true);
-            return 1;
-        } catch (Exception e) {
-            ctx.getSource().sendFailure(Component.literal("Player not found."));
+    private static int forceAbyssTp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+        if (!AbyssHandler.tryTransfer(target)) {
+            ctx.getSource().sendFailure(Component.translatable("message.steamcore.abyss.no_transfer"));
             return 0;
         }
+        ctx.getSource().sendSuccess(() -> Component.translatable("message.steamcore.abyss.transferred",
+                target.getDisplayName(), target.level().dimension().location().toString()), true);
+        return 1;
     }
 
     private static int setEnergy(CommandContext<CommandSourceStack> ctx) {

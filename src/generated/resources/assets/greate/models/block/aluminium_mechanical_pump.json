@@ -1,0 +1,7 @@
+{
+  "parent": "create:block/mechanical_pump/block",
+  "textures": {
+    "4": "greate:block/aluminium/pump",
+    "particle": "greate:block/aluminium/pump"
+  }
+}

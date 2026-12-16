@@ -1,0 +1,9 @@
+{
+  "from": "minecraft:the_nether",
+  "to": "minecraft:overworld",
+  "from_y_min": 123,
+  "from_y_max": 999999,
+  "to_y": -54,
+  "clear_rock": true,
+  "cloud_platform": true
+}

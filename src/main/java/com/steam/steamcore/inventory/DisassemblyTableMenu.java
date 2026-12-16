@@ -4,48 +4,50 @@ import com.steam.steamcore.block.DisassemblyTableBlockEntity;
 import com.steam.steamcore.registry.ModBlocks;
 import com.steam.steamcore.registry.ModMenuTypes;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
 public class DisassemblyTableMenu extends AbstractContainerMenu {
-    public final DisassemblyTableBlockEntity blockEntity;
+    private final DisassemblyTableBlockEntity blockEntity;
     private final ContainerLevelAccess levelAccess;
 
-    // Client constructor
+    // The client receives slot data from the menu, even if its block entity has not arrived yet.
     public DisassemblyTableMenu(int containerId, Inventory playerInventory, FriendlyByteBuf extraData) {
-        this(containerId, playerInventory, playerInventory.player.level().getBlockEntity(extraData.readBlockPos()));
+        this(containerId, playerInventory, null,
+                ContainerLevelAccess.create(playerInventory.player.level(), extraData.readBlockPos()));
     }
 
-    // Server constructor
-    public DisassemblyTableMenu(int containerId, Inventory playerInventory, BlockEntity entity) {
+    public DisassemblyTableMenu(int containerId, Inventory playerInventory, DisassemblyTableBlockEntity blockEntity) {
+        this(containerId, playerInventory, blockEntity,
+                ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos()));
+    }
+
+    private DisassemblyTableMenu(int containerId, Inventory playerInventory, DisassemblyTableBlockEntity blockEntity,
+                                 ContainerLevelAccess levelAccess) {
         super(ModMenuTypes.DISASSEMBLY_TABLE_MENU.get(), containerId);
-        this.blockEntity = (DisassemblyTableBlockEntity) entity;
-        this.levelAccess = ContainerLevelAccess.create(blockEntity.getLevel(), blockEntity.getBlockPos());
+        this.blockEntity = blockEntity;
+        this.levelAccess = levelAccess;
+        ItemStackHandler inventory = blockEntity == null ? new ItemStackHandler(7) : blockEntity.inventory;
 
-        // Input slot (aligned with screen: leftPos + 120, topPos + 20)
-        this.addSlot(new SlotItemHandler(blockEntity.inventory, 0, 120, 20));
-
-        // Output slots (aligned with screen: 2x3 grid)
-        for (int i = 0; i < 2; i++) {
-            for (int j = 0; j < 3; j++) {
-                this.addSlot(new SlotItemHandler(blockEntity.inventory, 1 + i * 3 + j, 102 + j * 18, 45 + i * 18));
-            }
+        addSlot(new SlotItemHandler(inventory, 0, 120, 20));
+        for (int i = 0; i < 6; i++) {
+            addSlot(new SlotItemHandler(inventory, i + 1, 102 + i % 3 * 18, 45 + i / 3 * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return false;
+                }
+            });
         }
-
-        layoutPlayerInventorySlots(playerInventory, 8, 84);
+        layoutPlayerInventorySlots(playerInventory, 8, 119);
     }
 
-    @Override
-    public boolean clickMenuButton(Player player, int id) {
-        if (id == 0) {
-            blockEntity.disassemble();
-            return true;
-        }
-        return false;
+    public DisassemblyTableBlockEntity.Result disassemble(ResourceLocation recipeId) {
+        return blockEntity == null ? DisassemblyTableBlockEntity.Result.INVALID_RECIPE : blockEntity.disassemble(recipeId);
     }
 
     @Override

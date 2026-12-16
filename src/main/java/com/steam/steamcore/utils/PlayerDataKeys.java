@@ -11,6 +11,5 @@ public final class PlayerDataKeys {
 
     // Abyss system
     public static final String ABYSS_COOLDOWN   = "steamcore_abyss_cooldown";
-    public static final String JOIN_PROTECTION  = "steamcore_join_protection";
 
 }

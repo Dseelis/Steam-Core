@@ -1,11 +1,13 @@
 package com.steam.steamcore.registry;
 
 import com.steam.steamcore.SteamCore;
+import com.steam.steamcore.abyss.AbyssCloudBlock;
 import com.steam.steamcore.block.DisassemblyTableBlock;
 import com.steam.steamcore.block.EternalInfuserBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -13,6 +15,11 @@ public class ModBlocks {
 
     public static final DeferredRegister.Blocks BLOCKS =
             DeferredRegister.createBlocks(SteamCore.MODID);
+
+    public static final DeferredBlock<AbyssCloudBlock> ABYSS_CLOUD =
+            BLOCKS.registerBlock("abyss_cloud", AbyssCloudBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
+                            .strength(0.2F).noLootTable().pushReaction(PushReaction.BLOCK));
 
     public static final DeferredBlock<Block> GAMMA_BRICK =
             BLOCKS.registerSimpleBlock("gamma_brick",

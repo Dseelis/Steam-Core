@@ -1,0 +1,21 @@
+{
+  "type": "create:item_application",
+  "ingredients": [
+    [
+      {
+        "tag": "c:stripped_wood"
+      },
+      {
+        "item": "gtceu:stripped_rubber_wood"
+      }
+    ],
+    {
+      "item": "create:andesite_alloy"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:andesite_casing"
+    }
+  ]
+}

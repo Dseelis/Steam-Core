@@ -1,0 +1,11 @@
+{
+  "parent": "create:block/chain_conveyor/textures",
+  "loader": "neoforge:obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "model": "create:models/block/chain_conveyor/conveyor_shaft.obj",
+  "textures": {
+    "axis": "greate:block/andesite_alloy/axis",
+    "axis_top": "greate:block/andesite_alloy/axis_top"
+  }
+}

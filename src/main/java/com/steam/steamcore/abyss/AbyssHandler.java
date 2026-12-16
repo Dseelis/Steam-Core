@@ -3,117 +3,90 @@ package com.steam.steamcore.abyss;
 import com.steam.steamcore.Config;
 import com.steam.steamcore.SteamCore;
 import com.steam.steamcore.utils.PlayerDataKeys;
-import com.steam.steamcore.utils.TeleportUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = SteamCore.MODID)
-public class AbyssHandler {
+public final class AbyssHandler {
+    private static final int TRANSFER_COOLDOWN_TICKS = 60;
+    private static final int RETRY_COOLDOWN_TICKS = 20;
+
+    private AbyssHandler() {}
+
+    @SubscribeEvent
+    public static void registerRoutes(AddReloadListenerEvent event) {
+        event.addListener(new AbyssRoutes());
+    }
+
+    @SubscribeEvent
+    public static void clearCooldownOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        event.getEntity().getPersistentData().remove(PlayerDataKeys.ABYSS_COOLDOWN);
+    }
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (player.level().isClientSide) return;
-        if (!Config.ENABLE_ABYSS.get()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || !Config.ENABLE_ABYSS.get()) return;
 
-        var tag = player.getPersistentData();
-
-        // Tick down abyss cooldown
-        int abyssCooldown = tag.getInt(PlayerDataKeys.ABYSS_COOLDOWN);
-        if (abyssCooldown > 0) {
-            tag.putInt(PlayerDataKeys.ABYSS_COOLDOWN, abyssCooldown - 1);
-        }
-
-        // Protect freshly-joined players from instant trigger
-        if (!tag.contains(PlayerDataKeys.JOIN_PROTECTION)) {
-            tag.putInt(PlayerDataKeys.JOIN_PROTECTION, AbyssConstants.JOIN_PROTECTION_TICKS);
+        var data = player.getPersistentData();
+        int remaining = data.getInt(PlayerDataKeys.ABYSS_COOLDOWN);
+        if (remaining > 0) {
+            if (remaining == 1) data.remove(PlayerDataKeys.ABYSS_COOLDOWN);
+            else data.putInt(PlayerDataKeys.ABYSS_COOLDOWN, remaining - 1);
             return;
         }
-        int joinCooldown = tag.getInt(PlayerDataKeys.JOIN_PROTECTION);
-        if (joinCooldown > 0) {
-            tag.putInt(PlayerDataKeys.JOIN_PROTECTION, joinCooldown - 1);
-            return;
-        }
-
-        handleAbyss(player);
-        handleNetherExit(player);
+        tryTransfer(player);
     }
 
-    private static void handleAbyss(ServerPlayer player) {
-        if (player.level().dimension() != Level.OVERWORLD) return;
-        if (player.getY() >= Config.ABYSS_HEIGHT.get()) return;
+    public static boolean tryTransfer(ServerPlayer player) {
+        if (!Config.ENABLE_ABYSS.get() || !player.isAlive() || player.isSpectator()
+                || player.isSleeping() || player.isPassenger() || player.isVehicle()) return false;
 
-        var tag = player.getPersistentData();
-        if (tag.getInt(PlayerDataKeys.ABYSS_COOLDOWN) > 0) return;
+        for (var route : AbyssRoutes.from(player.level().dimension().location())) {
+            if (!route.contains(player.getY())) continue;
 
-        ServerLevel nether = player.server.getLevel(Level.NETHER);
-        if (nether == null) return;
-
-        player.hurt(player.damageSources().magic(), Config.ABYSS_DAMAGE.get());
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 1));
-        player.playNotifySound(
-                SoundEvents.AMBIENT_CAVE.value(),
-                SoundSource.PLAYERS, 1f, 0.5f);
-
-        BlockPos safePos = TeleportUtils.findSafePosition(
-                nether,
-                player.getBlockX(),
-                player.getBlockZ(),
-                AbyssConstants.NETHER_SAFE_SCAN_MAX_Y);
-
-        if (safePos == null) {
-            safePos = new BlockPos(player.getBlockX(), 64, player.getBlockZ());
+            boolean transferred = transfer(player, route);
+            player.getPersistentData().putInt(PlayerDataKeys.ABYSS_COOLDOWN,
+                    transferred ? TRANSFER_COOLDOWN_TICKS : RETRY_COOLDOWN_TICKS);
+            return transferred;
         }
-
-        player.teleportTo(
-                nether,
-                safePos.getX() + 0.5,
-                safePos.getY(),
-                safePos.getZ() + 0.5,
-                player.getYRot(),
-                player.getXRot());
-
-        player.fallDistance = 0;
-        player.invulnerableTime = AbyssConstants.POST_TELEPORT_INVULN_TICKS;
-        tag.putInt(PlayerDataKeys.ABYSS_COOLDOWN, AbyssConstants.ABYSS_COOLDOWN_TICKS);
-
-        nether.sendParticles(
-                ParticleTypes.SMOKE,
-                safePos.getX() + 0.5,
-                safePos.getY() + 1,
-                safePos.getZ() + 0.5,
-                40, 0.5, 1, 0.5, 0.01);
-
-        player.sendSystemMessage(
-                Component.translatable("message.steamcore.abyss.consumed")
-                        .withStyle(ChatFormatting.DARK_RED));
+        return false;
     }
 
-    private static void handleNetherExit(ServerPlayer player) {
-        if (player.level().dimension() != Level.NETHER) return;
-        if (player.getBlockY() < AbyssConstants.NETHER_ROOF_EXIT_Y) return;
-        if (player.getPersistentData().getInt(PlayerDataKeys.ABYSS_COOLDOWN) > 0) return;
+    private static boolean transfer(ServerPlayer player, AbyssRoutes.Route route) {
+        ServerLevel destination = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, route.to()));
+        if (destination == null || !player.canChangeDimensions(player.level(), destination)) return false;
 
-        TeleportUtils.teleportToRespawn(player);
+        var landing = AbyssLanding.find(player, destination, route);
+        if (landing == null) return false;
+
+        var transition = new DimensionTransition(destination, landing.position(), Vec3.ZERO,
+                player.getYRot(), player.getXRot(), entity -> landing.prepare(destination));
+        if (player.changeDimension(transition) == null) return false;
+
+        player.setDeltaMovement(Vec3.ZERO);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        if (route.protectionTicks() > 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, route.protectionTicks()));
+            player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, route.protectionTicks()));
+        }
+        return true;
     }
 
     @SubscribeEvent
     public static void onPortalSpawn(BlockEvent.PortalSpawnEvent event) {
-        if (!Config.ENABLE_PORTALS.get()) {
-            event.setCanceled(true);
-        }
+        if (!Config.ENABLE_PORTALS.get()) event.setCanceled(true);
     }
 }

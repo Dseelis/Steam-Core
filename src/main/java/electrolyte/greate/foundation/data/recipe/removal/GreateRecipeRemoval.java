@@ -1,0 +1,33 @@
+package electrolyte.greate.foundation.data.recipe.removal;
+
+import com.gregtechceu.gtceu.config.ConfigHolder;
+import com.simibubi.create.Create;
+import electrolyte.greate.foundation.data.recipe.machine.GreateCraftingTableRecipes;
+import electrolyte.greate.Greate;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.function.Consumer;
+
+import static electrolyte.greate.foundation.data.recipe.removal.ConfigurableRecipeRemoval.disableArmorToolRecipes;
+import static electrolyte.greate.foundation.data.recipe.removal.ConfigurableRecipeRemoval.disableDyeRecipes;
+import static electrolyte.greate.foundation.data.recipe.removal.CreateRecipeRemoval.disableConfigurableCreateRecipes;
+import static electrolyte.greate.foundation.data.recipe.removal.CreateRecipeRemoval.disableCreateRecipes;
+import static electrolyte.greate.foundation.data.recipe.removal.CreateRecipeRemoval.disableConflictingCreateRecipes;
+import static electrolyte.greate.foundation.data.recipe.removal.GTRecipeRemoval.disableGTRecipes;
+
+public class GreateRecipeRemoval {
+
+    public static void register(Consumer<ResourceLocation> recipe) {
+        if(ConfigHolder.INSTANCE.recipes.hardDyeRecipes) disableDyeRecipes(recipe);
+        if(ConfigHolder.INSTANCE.recipes.hardToolArmorRecipes) disableArmorToolRecipes(recipe);
+        if(Greate.CONFIG.enableHardCreateRecipes) disableConfigurableCreateRecipes(recipe);
+        if (ConfigHolder.INSTANCE.recipes.hardGlassRecipes) {
+            GreateCraftingTableRecipes.CREATE_WINDOW_PANES.forEach(window -> recipe.accept(Create.asResource(window + "_pane")));
+        }
+        if (Greate.CONFIG.disableConflictingRecipes) {
+            disableConflictingCreateRecipes(recipe);
+        }
+        disableCreateRecipes(recipe);
+        disableGTRecipes(recipe);
+    }
+}

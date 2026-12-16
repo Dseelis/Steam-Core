@@ -1,0 +1,8 @@
+{
+  "parent": "create:block/connected_glass_pane/side",
+  "textures": {
+    "pane": "greate:block/palettes/rubber_window",
+    "edge": "gtceu:block/rubber_planks"
+  },
+  "render_type": "minecraft:translucent"
+}

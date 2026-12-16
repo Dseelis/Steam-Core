@@ -1,0 +1,30 @@
+package electrolyte.greate.content.kinetics.millstone;
+
+import electrolyte.greate.content.kinetics.crusher.TieredAbstractCrushingRecipe;
+import electrolyte.greate.content.processing.recipe.TieredProcessingRecipeParams;
+import electrolyte.greate.registry.ModRecipeTypes;
+import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+;
+
+@ParametersAreNonnullByDefault
+public class TieredMillingRecipe extends TieredAbstractCrushingRecipe {
+
+    public TieredMillingRecipe(TieredProcessingRecipeParams params) {
+        super(ModRecipeTypes.MILLING, params);
+    }
+
+    @Override
+    protected int getMaxOutputCount() {
+        return 4;
+    }
+
+    @Override
+    public boolean matches(RecipeInput pContainer, Level pLevel) {
+        if(pContainer.isEmpty()) return false;
+        return ingredients.get(0).test(pContainer.getItem(0));
+    }
+}

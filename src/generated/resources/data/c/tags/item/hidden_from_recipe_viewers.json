@@ -1,0 +1,24 @@
+{
+  "values": [
+    "create:andesite_encased_shaft",
+    "create:brass_encased_shaft",
+    "create:andesite_encased_cogwheel",
+    "create:andesite_encased_large_cogwheel",
+    "create:brass_encased_cogwheel",
+    "create:brass_encased_large_cogwheel",
+    "create:belt_connector",
+    "create:cogwheel",
+    "create:large_cogwheel",
+    "create:millstone",
+    "create:crushing_wheel",
+    "create:gearbox",
+    "create:mechanical_press",
+    "create:mechanical_mixer",
+    "create:mechanical_saw",
+    "create:encased_fan",
+    "create:whisk",
+    "create:propeller",
+    "create:vertical_gearbox",
+    "create:shaft"
+  ]
+}

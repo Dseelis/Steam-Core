@@ -1,1 +1,2 @@
 com.steam.steamcore.integration.kubejs.SteamCoreKubeJSPlugin
+electrolyte.greate.compat.kubejs.KubeJSGreatePlugin steamcore

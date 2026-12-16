@@ -74,21 +74,9 @@ public class ClothConfigScreen {
                 .build());
 
         dev.addEntry(entryBuilder.startBooleanToggle(Component.translatable("steamcore.configuration.enableAbyss"), Config.ENABLE_ABYSS.get())
-                .setDefaultValue(false)
+                .setDefaultValue(Config.ENABLE_ABYSS.getDefault())
                 .setTooltip(Component.translatable("steamcore.configuration.enableAbyss.tooltip"))
                 .setSaveConsumer(Config.ENABLE_ABYSS::set)
-                .build());
-
-        dev.addEntry(entryBuilder.startIntSlider(Component.translatable("steamcore.configuration.abyssHeight"), Config.ABYSS_HEIGHT.get(), -256, 0)
-                .setDefaultValue(-62)
-                .setTooltip(Component.translatable("steamcore.configuration.abyssHeight.tooltip"))
-                .setSaveConsumer(Config.ABYSS_HEIGHT::set)
-                .build());
-
-        dev.addEntry(entryBuilder.startIntSlider(Component.translatable("steamcore.configuration.abyssDamage"), Config.ABYSS_DAMAGE.get(), 0, 40)
-                .setDefaultValue(4)
-                .setTooltip(Component.translatable("steamcore.configuration.abyssDamage.tooltip"))
-                .setSaveConsumer(Config.ABYSS_DAMAGE::set)
                 .build());
 
         // STORY CATEGORY

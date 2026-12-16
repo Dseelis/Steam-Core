@@ -1,0 +1,7 @@
+{
+  "parent": "create:block/chain_conveyor/item",
+  "textures": {
+    "axis": "greate:block/tungsten_steel/axis",
+    "axis_top": "greate:block/tungsten_steel/axis_top"
+  }
+}

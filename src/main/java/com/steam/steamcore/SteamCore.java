@@ -5,6 +5,7 @@ import com.steam.steamcore.registry.ModBlocks;
 import com.steam.steamcore.registry.ModCreativeTabs;
 import com.steam.steamcore.registry.ModItems;
 import com.steam.steamcore.registry.ModMenuTypes;
+import electrolyte.greate.Greate;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -45,6 +46,7 @@ public class SteamCore {
                 com.steam.steamcore.event.ArmorUpgradeHandler::onItemAttributeModifiers);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC, "steamcore/steamcore.toml");
+        Greate.register(modEventBus, modContainer);
 
         ensurePackVersionFile();
     }

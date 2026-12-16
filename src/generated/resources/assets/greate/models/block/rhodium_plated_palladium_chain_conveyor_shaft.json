@@ -1,0 +1,11 @@
+{
+  "parent": "create:block/chain_conveyor/textures",
+  "loader": "neoforge:obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "model": "create:models/block/chain_conveyor/conveyor_shaft.obj",
+  "textures": {
+    "axis": "greate:block/rhodium_plated_palladium/axis",
+    "axis_top": "greate:block/rhodium_plated_palladium/axis_top"
+  }
+}

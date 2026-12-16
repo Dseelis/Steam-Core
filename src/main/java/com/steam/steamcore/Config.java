@@ -11,8 +11,6 @@ public class Config {
     public static final ModConfigSpec.BooleanValue SHOW_MENU_BUTTON;
     public static final ModConfigSpec.BooleanValue ENABLE_UPDATE_NOTIFICATIONS;
     public static final ModConfigSpec.BooleanValue ENABLE_ABYSS;
-    public static final ModConfigSpec.IntValue ABYSS_HEIGHT;
-    public static final ModConfigSpec.IntValue ABYSS_DAMAGE;
     public static final ModConfigSpec.BooleanValue ENABLE_PORTALS;
     public static final ModConfigSpec.DoubleValue DISASSEMBLY_FAIL_CHANCE;
     public static final ModConfigSpec.BooleanValue ENABLE_DISASSEMBLY_SOUND;
@@ -52,7 +50,7 @@ public class Config {
 
         ENABLE_PORTALS = BUILDER
                 .comment("Allow Nether portals")
-                .define("enablePortals", true);
+                .define("enablePortals", false);
 
         DISASSEMBLY_FAIL_CHANCE = BUILDER
                 .comment("Chance of failed disassembly (0.0 - 1.0)")
@@ -82,16 +80,8 @@ public class Config {
                 .define("enableWipItems", true);
 
         ENABLE_ABYSS = BUILDER
-                .comment("Enable abyss teleport system")
-                .define("enableAbyss", false);
-
-        ABYSS_HEIGHT = BUILDER
-                .comment("Y level where teleport triggers")
-                .defineInRange("abyssHeight", -62, -256, 0);
-
-        ABYSS_DAMAGE = BUILDER
-                .comment("Damage dealt before teleport")
-                .defineInRange("abyssDamage", 4, 0, 40);
+                .comment("Enable height-based dimension routes from data/simplystacked/config")
+                .define("enableAbyss", true);
 
         BUILDER.pop();
  

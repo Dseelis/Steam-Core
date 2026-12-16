@@ -1,0 +1,21 @@
+{
+  "type": "create:item_application",
+  "ingredients": [
+    [
+      {
+        "tag": "c:stripped_logs"
+      },
+      {
+        "item": "gtceu:stripped_rubber_log"
+      }
+    ],
+    {
+      "tag": "forge:ingots/brass"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:brass_casing"
+    }
+  ]
+}
