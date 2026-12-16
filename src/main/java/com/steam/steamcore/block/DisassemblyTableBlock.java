@@ -11,6 +11,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -40,13 +42,31 @@ public class DisassemblyTableBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!level.isClientSide && !state.is(newState.getBlock())) {
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity instanceof DisassemblyTableBlockEntity table) {
+                for (int slot = 0; slot < table.inventory.getSlots(); slot++) {
+                    ItemStack stack = table.inventory.getStackInSlot(slot);
+                    if (!stack.isEmpty()) {
+                        Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+                        table.inventory.setStackInSlot(slot, ItemStack.EMPTY);
+                    }
+                }
+                level.updateNeighbourForOutputSignal(pos, this);
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof DisassemblyTableBlockEntity disassemblyBE) {
                 serverPlayer.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new DisassemblyTableMenu(id, inv, disassemblyBE),
-                        net.minecraft.network.chat.Component.literal("Disassembly Table")
+                        net.minecraft.network.chat.Component.translatable("block.steamcore.disassembly_table")
                 ), pos);
             }
         }
