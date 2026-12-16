@@ -5,9 +5,6 @@
   "mixins": [
     "GogglesItemMixin"
   ],
-  "client": [
-    "client.AwakeningCameraMixin"
-  ],
   "injectors": {
     "defaultRequire": 1
   }

@@ -7,7 +7,6 @@ public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     // GENERAL
-    public static final ModConfigSpec.BooleanValue SHOW_INTRO_MESSAGES;
     public static final ModConfigSpec.BooleanValue SHOW_MENU_BUTTON;
     public static final ModConfigSpec.BooleanValue ENABLE_UPDATE_NOTIFICATIONS;
     public static final ModConfigSpec.BooleanValue ENABLE_ABYSS;
@@ -21,24 +20,10 @@ public class Config {
     // DEV
     public static final ModConfigSpec.BooleanValue ENABLE_WIP_ITEMS;
 
-    // STORY
-    public static final ModConfigSpec.BooleanValue ENABLE_STORY;
-    public static final ModConfigSpec.BooleanValue ENABLE_CLOUDS_SPAWN;
-    public static final ModConfigSpec.BooleanValue ENABLE_MECHANIC_NPC;
-    public static final ModConfigSpec.BooleanValue ENABLE_BOSS_PROGRESSION;
-    public static final ModConfigSpec.IntValue MOB_MAX_LEVEL;
-    public static final ModConfigSpec.DoubleValue MOB_HEALTH_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue MOB_DAMAGE_PER_LEVEL;
-    public static final ModConfigSpec.DoubleValue MOB_SPEED_PER_LEVEL;
-
     static {
 
         // GENERAL
         BUILDER.push("general");
-
-        SHOW_INTRO_MESSAGES = BUILDER
-                .comment("Show intro messages when entering the world")
-                .define("showIntroMessages", false);
 
         SHOW_MENU_BUTTON = BUILDER
                 .comment("Show the SteamCreate 2 info button on the main menu")
@@ -84,43 +69,7 @@ public class Config {
                 .define("enableAbyss", true);
 
         BUILDER.pop();
- 
-         // STORY
-         BUILDER.push("story");
 
-         ENABLE_STORY = BUILDER
-                 .comment("(not completed) Enable story progression and all story-related features")
-                 .define("enableStory", false);
-
-         ENABLE_CLOUDS_SPAWN = BUILDER
-                 .comment("Enable initial player spawn in the clouds dimension")
-                 .define("enableCloudsSpawn", false);
-
-         ENABLE_MECHANIC_NPC = BUILDER
-                 .comment("Enable the Mechanic NPC spawning in the clouds and overworld")
-                 .define("enableMechanicNpc", false);
-
-         ENABLE_BOSS_PROGRESSION = BUILDER
-                 .comment("Enable boss progression and mob level scaling (default: false)")
-                 .define("enableBossProgression", false);
-
-         MOB_MAX_LEVEL = BUILDER
-                 .comment("Maximum mob level scaling")
-                 .defineInRange("mobMaxLevel", 10, 1, 100);
-
-         MOB_HEALTH_PER_LEVEL = BUILDER
-                 .comment("Bonus max health multiplier per level above 1 (0.10 = +10%)")
-                 .defineInRange("mobHealthPerLevel", 0.10, 0.0, 10.0);
-
-         MOB_DAMAGE_PER_LEVEL = BUILDER
-                 .comment("Bonus attack damage multiplier per level above 1 (0.07 = +7%)")
-                 .defineInRange("mobDamagePerLevel", 0.07, 0.0, 10.0);
-
-         MOB_SPEED_PER_LEVEL = BUILDER
-                 .comment("Bonus movement speed multiplier per level above 1 (0.015 = +1.5%)")
-                 .defineInRange("mobSpeedPerLevel", 0.015, 0.0, 1.0);
-
-         BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();

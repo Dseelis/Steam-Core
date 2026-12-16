@@ -79,7 +79,6 @@ public class DebugCommand {
                             .withStyle(ChatFormatting.GOLD), false);
 
             sendField(ctx, PlayerDataKeys.SPAWNED,         String.valueOf(tag.getBoolean(PlayerDataKeys.SPAWNED)));
-            sendField(ctx, PlayerDataKeys.INTRO_SHOWN,     String.valueOf(tag.getBoolean(PlayerDataKeys.INTRO_SHOWN)));
             sendField(ctx, PlayerDataKeys.ABYSS_COOLDOWN,  String.valueOf(tag.getInt(PlayerDataKeys.ABYSS_COOLDOWN)));
 
             return 1;
